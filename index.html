@@ -26,15 +26,15 @@
 <body>
   <header>
     <h1>SURYA AI STUDIO</h1>
-    <span class="badge">v0.1 UI</span>
+    <span class="badge">v0.2 Gemini Live</span>
   </header>
 
   <div class="controls">
     <select id="modelSelect" aria-label="AI Model">
-      <option value="gemini">Gemini (Text)</option>
-      <option value="chatgpt">ChatGPT (Text)</option>
-      <option value="grok">Grok (Text)</option>
-      <option value="image">Image Gen (Soon)</option>
+      <option value="gemini">Gemini (Live)</option>
+      <option value="chatgpt">ChatGPT (Next Step)</option>
+      <option value="grok">Grok (Next Step)</option>
+      <option value="image">Image Gen (Next Step)</option>
     </select>
     <button id="keyBtn" type="button">API Key</button>
   </div>
@@ -42,12 +42,12 @@
   <main id="chat">
     <div class="msg ai">
       <div class="meta">SURYA AI STUDIO</div>
-      नमस्ते! यहाँ से आप AI model switch कर सकते हैं। अगले steps में हम real API connect करेंगे।
+      Gemini live connect हो चुका है। ऊपर "API Key" में अपनी Gemini key डालें और सवाल भेजें।
     </div>
   </main>
 
   <form class="composer" id="form">
-    <textarea id="prompt" placeholder="अपना सवाल या image prompt लिखें..."></textarea>
+    <textarea id="prompt" placeholder="अपना सवाल लिखें..."></textarea>
     <button class="send" type="submit">Send</button>
   </form>
 
@@ -82,7 +82,21 @@
       }
     });
 
-    form.addEventListener('submit', (e) => {
+    async function callGemini(apiKey, text) {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || 'Gemini API error');
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+    }
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = promptEl.value.trim();
       if (!text) return;
@@ -92,10 +106,29 @@
 
       const key = localStorage.getItem('surya_key_' + model);
       if (!key) {
-        addMsg('ai', 'अभी ' + model.toUpperCase() + ' की API key save नहीं है। ऊपर "API Key" दबाएँ या अगले step का इंतज़ार करें।', model.toUpperCase());
+        addMsg('ai', 'पहले ऊपर "API Key" दबाकर ' + model.toUpperCase() + ' की key save करें।', model.toUpperCase());
         return;
       }
-      addMsg('ai', 'UI ready है। (' + model.toUpperCase() + ' live API call अगले step में जुड़ेगा।)', model.toUpperCase());
+
+      if (model !== 'gemini') {
+        addMsg('ai', model.toUpperCase() + ' का integration अगले steps में आएगा। अभी Gemini चुनें।', model.toUpperCase());
+        return;
+      }
+
+      const loadingDiv = document.createElement('div');
+      loadingDiv.className = 'msg ai';
+      loadingDiv.textContent = 'Thinking...';
+      chat.appendChild(loadingDiv);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        const reply = await callGemini(key, text);
+        loadingDiv.remove();
+        addMsg('ai', reply, 'GEMINI');
+      } catch (err) {
+        loadingDiv.remove();
+        addMsg('ai', 'Error: ' + err.message, 'GEMINI');
+      }
     });
   </script>
 </body>
