@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SURYA AI STUDIO</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; flex-direction:column; height:100vh; }
+    header { padding:14px 16px; background:#020617; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:16px; letter-spacing:0.5px; }
+    .badge { font-size:11px; color:var(--accent); border:1px solid var(--accent); padding:2px 8px; border-radius:999px; }
+    .controls { padding:10px 12px; display:flex; gap:8px; flex-wrap:wrap; background:var(--card); border-bottom:1px solid #334155; }
+    select, button { background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:8px 10px; font-size:13px; }
+    #chat { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .msg { max-width:88%; padding:10px 12px; border-radius:12px; line-height:1.45; font-size:14px; white-space:pre-wrap; }
+    .user { align-self:flex-end; background:#0284c7; }
+    .ai { align-self:flex-start; background:var(--card); border:1px solid #334155; }
+    .meta { font-size:11px; color:var(--muted); margin-bottom:4px; }
+    .composer { padding:10px 12px; background:#020617; border-top:1px solid #334155; display:flex; gap:8px; }
+    textarea { flex:1; resize:none; height:44px; max-height:120px; background:var(--card); color:var(--text); border:1px solid #475569; border-radius:10px; padding:10px; font-size:14px; }
+    .send { background:var(--accent); color:#020617; font-weight:700; border:none; padding:0 16px; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SURYA AI STUDIO</h1>
+    <span class="badge">v0.1 UI</span>
+  </header>
+
+  <div class="controls">
+    <select id="modelSelect" aria-label="AI Model">
+      <option value="gemini">Gemini (Text)</option>
+      <option value="chatgpt">ChatGPT (Text)</option>
+      <option value="grok">Grok (Text)</option>
+      <option value="image">Image Gen (Soon)</option>
+    </select>
+    <button id="keyBtn" type="button">API Key</button>
+  </div>
+
+  <main id="chat">
+    <div class="msg ai">
+      <div class="meta">SURYA AI STUDIO</div>
+      नमस्ते! यहाँ से आप AI model switch कर सकते हैं। अगले steps में हम real API connect करेंगे।
+    </div>
+  </main>
+
+  <form class="composer" id="form">
+    <textarea id="prompt" placeholder="अपना सवाल या image prompt लिखें..."></textarea>
+    <button class="send" type="submit">Send</button>
+  </form>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const promptEl = document.getElementById('prompt');
+    const modelEl = document.getElementById('modelSelect');
+    const keyBtn = document.getElementById('keyBtn');
+
+    function addMsg(role, text, meta) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'meta';
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+      div.appendChild(document.createTextNode(text));
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    keyBtn.addEventListener('click', () => {
+      const model = modelEl.value;
+      const existing = localStorage.getItem('surya_key_' + model) || '';
+      const val = prompt(model.toUpperCase() + ' API Key (local storage only):', existing);
+      if (val !== null) {
+        localStorage.setItem('surya_key_' + model, val.trim());
+        alert('Saved locally for ' + model);
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = promptEl.value.trim();
+      if (!text) return;
+      const model = modelEl.value;
+      addMsg('user', text, 'You');
+      promptEl.value = '';
+
+      const key = localStorage.getItem('surya_key_' + model);
+      if (!key) {
+        addMsg('ai', 'अभी ' + model.toUpperCase() + ' की API key save नहीं है। ऊपर "API Key" दबाएँ या अगले step का इंतज़ार करें।', model.toUpperCase());
+        return;
+      }
+      addMsg('ai', 'UI ready है। (' + model.toUpperCase() + ' live API call अगले step में जुड़ेगा।)', model.toUpperCase());
+    });
+  </script>
+</body>
+</html>
